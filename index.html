@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Southwest USA 2026 — Itinerario di Viaggio</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sand: #F5EFE0;
+  --sand-dark: #E8DCBF;
+  --rust: #C0522A;
+  --rust-light: #E8724A;
+  --canyon: #8B3A1F;
+  --sky: #4A8FA8;
+  --sage: #6B8C6B;
+  --midnight: #1A1410;
+  --text: #2C1F14;
+  --text-muted: #7A6555;
+  --card-bg: #FFFDF7;
+  --border: rgba(139,58,31,0.15);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--sand);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  min-height: 100vh;
+}
+
+/* BACKGROUND TEXTURE */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(192,82,42,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(74,143,168,0.08) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container { max-width: 960px; margin: 0 auto; padding: 0 1.5rem; position: relative; z-index: 1; }
+
+/* HEADER */
+header {
+  padding: 3rem 0 2rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2rem;
+}
+.header-inner { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+.trip-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  color: var(--canyon);
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+}
+.trip-subtitle { font-size: 0.85rem; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.trip-meta { text-align: right; }
+.trip-meta .dates { font-family: 'DM Serif Display', serif; font-size: 1.1rem; color: var(--rust); }
+.trip-meta .stats { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+
+/* TZ LEGEND */
+.tz-legend {
+  display: flex; gap: 1.5rem; flex-wrap: wrap;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 2rem;
+  font-size: 0.82rem;
+}
+.tz-legend h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 0.5rem; width: 100%; }
+.tz-item { display: flex; align-items: center; gap: 8px; }
+.tz-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* NAV TABS */
+.nav-outer {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(245,239,224,0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 0;
+  margin-bottom: 1.5rem;
+}
+.nav-scroll { overflow-x: auto; white-space: nowrap; padding: 0 1.5rem; scrollbar-width: none; }
+.nav-scroll::-webkit-scrollbar { display: none; }
+.nav-tabs { display: inline-flex; gap: 4px; }
+.nav-tab {
+  display: inline-block;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: all 0.2s;
+  background: transparent;
+  white-space: nowrap;
+}
+.nav-tab:hover { background: var(--sand-dark); color: var(--text); }
+.nav-tab.active { background: var(--rust); color: white; border-color: var(--rust); }
+.nav-tab.tz-change { border-color: var(--sky); }
+.nav-tab.tz-change.active { background: var(--sky); border-color: var(--sky); }
+
+/* CARDS */
+.day-card {
+  display: none;
+  animation: fadeIn 0.25s ease;
+}
+.day-card.visible { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.card-header {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  padding: 1.5rem 1.75rem 1.25rem;
+  border-bottom: none;
+}
+.card-header-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
+.day-number { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--rust); font-weight: 500; margin-bottom: 6px; }
+.day-title { font-family: 'DM Serif Display', serif; font-size: 1.6rem; color: var(--canyon); line-height: 1.2; }
+.day-date { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
+.day-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.badge {
+  font-size: 0.72rem; padding: 3px 10px;
+  border-radius: 20px; font-weight: 400;
+  letter-spacing: 0.03em;
+}
+.badge-state { background: var(--sand-dark); color: var(--canyon); border: 1px solid var(--border); }
+.badge-tz { background: rgba(74,143,168,0.12); color: var(--sky); border: 1px solid rgba(74,143,168,0.3); }
+.badge-drive { background: rgba(107,140,107,0.12); color: var(--sage); border: 1px solid rgba(107,140,107,0.3); }
+
+/* TZ ALERT */
+.tz-alert {
+  margin: 0 1.75rem 1rem;
+  padding: 0.75rem 1rem;
+  background: rgba(74,143,168,0.08);
+  border: 1px solid rgba(74,143,168,0.3);
+  border-radius: 10px;
+  font-size: 0.82rem;
+  color: var(--sky);
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.tz-alert svg { flex-shrink: 0; margin-top: 2px; }
+
+/* WEATHER BOX */
+.weather-box {
+  background: linear-gradient(135deg, var(--rust) 0%, var(--canyon) 100%);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  color: white;
+  min-width: 140px;
+  text-align: center;
+}
+.weather-icon { font-size: 2rem; margin-bottom: 4px; }
+.weather-temp { font-family: 'DM Serif Display', serif; font-size: 1.8rem; line-height: 1; }
+.weather-desc { font-size: 0.75rem; opacity: 0.85; margin-top: 4px; }
+.weather-range { font-size: 0.7rem; opacity: 0.7; margin-top: 4px; }
+.weather-city { font-size: 0.65rem; opacity: 0.6; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+.weather-loading { font-size: 0.78rem; opacity: 0.8; }
+
+/* BODY GRID */
+.card-body {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 0 0 16px 16px;
+  border-top: 1px solid var(--sand-dark);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+@media(max-width: 600px) { .card-body { grid-template-columns: 1fr; } }
+.card-section { padding: 1.25rem 1.75rem; }
+.card-section:first-child { border-right: 1px solid var(--sand-dark); }
+@media(max-width: 600px) { .card-section:first-child { border-right: none; border-bottom: 1px solid var(--sand-dark); } }
+.section-title {
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--text-muted); font-weight: 500; margin-bottom: 0.85rem;
+  padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+}
+
+/* PLACES LIST */
+.places-list { list-style: none; }
+.places-list li {
+  font-size: 0.84rem; padding: 5px 0;
+  border-bottom: 1px solid rgba(139,58,31,0.07);
+  display: flex; align-items: flex-start; gap: 8px; color: var(--text);
+}
+.places-list li:last-child { border-bottom: none; }
+.place-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--rust-light); margin-top: 7px; flex-shrink: 0; }
+
+/* EVENTS */
+.event-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 7px 0; border-bottom: 1px solid rgba(139,58,31,0.07);
+}
+.event-item:last-child { border-bottom: none; }
+.event-type-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.event-name { font-size: 0.84rem; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+.event-detail { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; }
+.no-content { font-size: 0.78rem; color: var(--text-muted); font-style: italic; }
+
+/* EVENT TYPE COLORS */
+.ev-music { background: #5DAAAA; }
+.ev-festival { background: #D4882A; }
+.ev-sport { background: #4A8FA8; }
+.ev-culture { background: #A85480; }
+.ev-nature { background: #6B8C4A; }
+
+/* EVENT LEGEND */
+.ev-legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.ev-legend-item { display: flex; align-items: center; gap: 4px; font-size: 0.68rem; color: var(--text-muted); }
+.ev-legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+/* FOOTER */
+footer {
+  text-align: center; padding: 2.5rem 0;
+  font-size: 0.75rem; color: var(--text-muted);
+  border-top: 1px solid var(--border); margin-top: 2rem;
+}
+.update-time { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div>
+        <div class="trip-title">Southwest USA 2026</div>
+        <div class="trip-subtitle">Colorado · Utah · Arizona · New Mexico</div>
+      </div>
+      <div class="trip-meta">
+        <div class="dates">19 agosto — 9 settembre</div>
+        <div class="stats">22 giorni · 3.500+ miglia · 4 stati</div>
+      </div>
+    </div>
+  </header>
+</div>
+
+<div class="nav-outer">
+  <div class="nav-scroll">
+    <div class="nav-tabs" id="navTabs"></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tz-legend">
+    <h3>Fusi orari del viaggio</h3>
+    <div class="tz-item"><div class="tz-dot" style="background:#C0522A"></div><span><strong>Colorado / Utah / New Mexico</strong> — MDT, −8 dall'Italia</span></div>
+    <div class="tz-item"><div class="tz-dot" style="background:#4A8FA8"></div><span><strong>Arizona</strong> — MST, −9 dall'Italia (no ora legale)</span></div>
+    <div class="tz-item"><div class="tz-dot" style="background:#6B8C6B"></div><span>Le tab con bordo blu = cambio fuso quel giorno</span></div>
+  </div>
+
+  <div id="cardsContainer"></div>
+
+  <footer>
+    <div>Meteo aggiornato in tempo reale · Open-Meteo API</div>
+    <div class="update-time" id="updateTime"></div>
+    <div style="margin-top:8px">Itinerario Fabio · Estate 2026</div>
+  </footer>
+</div>
+
+<script>
+const days = [
+  {
+    id:0, date:"19 agosto — mercoledì", label:"19 ago", title:"Milano → Denver",
+    state:"Colorado", tz:"−8 (MDT)", tzChange:true,
+    tzMsg:"Arrivo a Denver: fuso orario MDT, −8 ore dall'Italia. Ricordare di spostare l'orologio indietro di 8 ore all'atterraggio.",
+    drive:null, lat:39.7392, lon:-104.9903, city:"Denver",
+    places:["Atterraggio Denver International Airport (DEN)","Check-in hotel Denver","Serata libera — recupero jet lag"],
+    events:[
+      {name:"FAN EXPO Denver", detail:"20–22 ago · Colorado Convention Center · Comics, sci-fi, anime, gaming", type:"culture"},
+      {name:"Joe Russo's Almost Dead", detail:"20 ago ore 19:00 · Red Rocks Amphitheatre", type:"music"},
+      {name:"Courtney Barnett", detail:"21 ago ore 20:00 · Red Rocks Amphitheatre · Indie rock", type:"music"}
+    ]
+  },
+  {
+    id:1, date:"20 agosto — giovedì", label:"20 ago", title:"Denver → Estes Park",
+    state:"Colorado", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"135 miglia · 3h 30min", lat:40.3772, lon:-105.5217, city:"Estes Park",
+    places:["Red Rocks Amphitheatre","Mt. Blue Sky — strada più alta Nord America (4.350 m)","Rocky Mountain National Park","Gem Lake Trail"],
+    events:[
+      {name:"FAN EXPO Denver", detail:"Ancora attivo 20–22 ago · Colorado Convention Center", type:"culture"},
+      {name:"Breckenridge Art Festival", detail:"20–23 ago · Festival arte indoor/outdoor", type:"culture"},
+      {name:"Estes Park Farmers Market", detail:"Mercato locale estivo · Main Street", type:"festival"}
+    ]
+  },
+  {
+    id:2, date:"21 agosto — venerdì", label:"21 ago", title:"Rocky Mountain NP",
+    state:"Colorado", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"30 miglia · 1h 30min", lat:40.3428, lon:-105.6836, city:"Rocky Mountain NP",
+    places:["Sky Pond Trail","Bear Lake Loop","Emerald Lake","Dream Lake","Haiyaha Lake","Alberta Falls"],
+    events:[
+      {name:"Sundown Concert Series", detail:"Concerti estivi serali · Estes Park", type:"music"},
+      {name:"Rocky Mountain NP Ranger Talks", detail:"Programmi interpretativi ranger al tramonto", type:"nature"},
+      {name:"Breckenridge Art Festival", detail:"21–23 ago · ancora attivo", type:"culture"}
+    ]
+  },
+  {
+    id:3, date:"22 agosto — sabato", label:"22 ago", title:"Estes Park → Great Sand Dunes",
+    state:"Colorado", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"313 miglia · 6h 30min", lat:37.7328, lon:-105.5165, city:"Great Sand Dunes NP",
+    places:["Trail Ridge Road — strada continua più alta USA (3.713 m)","Colorado River Headwaters Byway","Top of the Rockies Byway","Leadville (3.094 m — città più alta Nord America)","Great Sand Dunes NP (dune fino a 230 m)"],
+    events:[
+      {name:"Great Sand Dunes Stargazing", detail:"Area dark sky certificata · notti agosto ottime", type:"nature"},
+      {name:"Reggae on the Rocks", detail:"22 ago ore 15:00 · Red Rocks · Skip Marley + Third World", type:"music"},
+      {name:"Leadville Trail 100 (atmosfera)", detail:"Post-gara 15 ago: Leadville ancora in festa", type:"sport"}
+    ]
+  },
+  {
+    id:4, date:"23 agosto — domenica", label:"23 ago", title:"Great Sand Dunes → Ouray",
+    state:"Colorado", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"247 miglia · 5h 30min", lat:38.0228, lon:-107.6714, city:"Ouray",
+    places:["Wolf Creek Pass e Treasure Falls","Old Town di Durango (2.000 m)","Silverton (2.840 m)","Million Dollar Highway — San Juan Mountains","Ouray (la Svizzera d'America, 2.400 m)"],
+    events:[
+      {name:"Durango Silverton Blues Train", detail:"20–23 ago · ultimo weekend — treno blues epico Durango→Silverton", type:"music"},
+      {name:"Ouray Brewery Festival", detail:"Locale · artigianato birraio Colorado", type:"festival"},
+      {name:"Box Canyon evening walk", detail:"Passeggiata serale alle cascate di Box Canyon", type:"nature"}
+    ]
+  },
+  {
+    id:5, date:"24 agosto — lunedì", label:"24 ago", title:"Ouray → Fruita",
+    state:"Colorado", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"172 miglia · 4h 30min", lat:39.1583, lon:-108.7332, city:"Fruita",
+    places:["Box Canyon State Park","Bachelor Syracuse Mine Tour","Black Canyon of the Gunnison NP — South Rim Road","Colorado National Monument — Historic Rim Rock Drive"],
+    events:[
+      {name:"Ranger programs Black Canyon", detail:"Escursioni guidate ranger · Black Canyon of the Gunnison", type:"nature"},
+      {name:"Colorado National Monument sunset", detail:"Tramonto dalla Rim Rock Drive — viste mozzafiato", type:"nature"},
+      {name:"Fruita locals scene", detail:"Piccola cittadina MTB · bar e ristoranti locali animati", type:"culture"}
+    ]
+  },
+  {
+    id:6, date:"25 agosto — martedì", label:"25 ago", title:"Fruita → Moab",
+    state:"Utah", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"200 miglia · 6h", lat:38.5733, lon:-109.5498, city:"Moab",
+    places:["UT-128 Upper Colorado River Scenic Byway","Corona Arch (fuori da Arches, meno affollato)","Canyonlands NP — Island in the Sky"],
+    events:[
+      {name:"Moab Music Festival", detail:"Fine agosto/settembre · concerti in grotte e ambienti naturali", type:"music"},
+      {name:"Dead Horse Point Sunset", detail:"Tramonto iconico sul Colorado River · Dead Horse Point SP", type:"nature"},
+      {name:"Moab Farmers Market", detail:"Mercato locale estivo — via Main Street", type:"festival"}
+    ]
+  },
+  {
+    id:7, date:"26 agosto — mercoledì", label:"26 ago", title:"Moab — Arches NP",
+    state:"Utah", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"55 miglia · 2h", lat:38.7331, lon:-109.5925, city:"Arches NP",
+    places:["Alba alla North Window — Arches NP","Double O Arch Trail (arco doppio unico)","Tramonto al Delicate Arch (16 m — simbolo Utah)","Canyonlands NP"],
+    events:[
+      {name:"Moab Music Festival", detail:"Concerti in grotta naturale · prenotazione obbligatoria", type:"music"},
+      {name:"Denver Food + Wine Festival", detail:"26–29 ago · Denver (evento distante ma di rilievo)", type:"festival"},
+      {name:"Arches NP Ranger Evening Program", detail:"Programma serale ranger · Devils Garden", type:"nature"}
+    ]
+  },
+  {
+    id:8, date:"27 agosto — giovedì", label:"27 ago", title:"Moab — Slot Canyons",
+    state:"Utah", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"270 miglia · 5h 30min", lat:38.5733, lon:-109.5498, city:"San Rafael Swell",
+    places:["Little Wildhorse Canyon — San Rafael Swell (classico slot canyon)","Goblin Valley State Park — hoodoo simili a Marte","Potash Road + Shafer Canyon — scenic byway selvaggia","Canyonlands NP"],
+    events:[
+      {name:"Moab Music Festival", detail:"Concerti canyon country · ultimo weekend", type:"music"},
+      {name:"Goblin Valley Night Sky", detail:"Area remota — cielo stellato eccezionale", type:"nature"},
+      {name:"Colorado Dragon Boat Festival", detail:"29–30 ago · Sloan's Lake Denver (evento distante)", type:"sport"}
+    ]
+  },
+  {
+    id:9, date:"28 agosto — venerdì", label:"28 ago", title:"Moab → Hanksville",
+    state:"Utah", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"273 miglia · 4h", lat:38.3682, lon:-110.7154, city:"Hanksville",
+    places:["Professor Creek / Mary Jane Canyon (versione accessibile dei Narrows)","Grand Junction Airport — riferimento emergenze","Moonscape Overlook / Skyline View (270° paesaggio lunare)","Bentonite Hills — colline striate rosso/viola/ocra"],
+    events:[
+      {name:"Silenzio e isolamento garantiti", detail:"Hanksville: zero eventi · paesaggio marziano", type:"nature"},
+      {name:"Night sky Hanksville", detail:"Tra i cieli più bui dello Utah · Milky Way spettacolare", type:"nature"}
+    ]
+  },
+  {
+    id:10, date:"29 agosto — sabato", label:"29 ago", title:"Hanksville → Tropic",
+    state:"Utah", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"201 miglia · 6h 30min", lat:37.6257, lon:-112.0819, city:"Tropic (Bryce Canyon area)",
+    places:["Cathedral Valley — Temple of the Moon e Temple of the Sun (Capitol Reef NP)","Capitol Reef NP","Lower Calf Creek Falls (cascata 38 m — sentiero 6 miglia)"],
+    events:[
+      {name:"Capitol Reef Fruit Orchards", detail:"Agosto · frutteti storici aperti al pubblico nel parco", type:"nature"},
+      {name:"Bryce Canyon Stargazing", detail:"Festival astronomia estivo · Dark sky park eccellente", type:"nature"},
+      {name:"Fiesta de Santa Fè — countdown", detail:"La grande festa inizia il 4 sett: ci sei il 6 sett!", type:"festival"}
+    ]
+  },
+  {
+    id:11, date:"30 agosto — domenica", label:"30 ago", title:"Tropic → Cedar City",
+    state:"Utah", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"116 miglia · 3h", lat:37.6775, lon:-113.0619, city:"Cedar City",
+    places:["Willis Creek Slot Canyon (pareti 100 m, acqua bassa in estate)","Cedar Breaks National Monument (anfiteatro 4,8 km — bordo a 3.000 m)"],
+    events:[
+      {name:"Utah Shakespeare Festival", detail:"Festival teatrale nazionale · Cedar City · estate/autunno", type:"culture"},
+      {name:"Cedar Breaks Dark Sky", detail:"Area certificata dark sky · ottima per astronomia", type:"nature"},
+      {name:"SUU Thunderbird Invitational", detail:"Evento locale Southern Utah University", type:"sport"}
+    ]
+  },
+  {
+    id:12, date:"31 agosto — lunedì", label:"31 ago", title:"Cedar City → Kanab",
+    state:"Utah", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"170 miglia · 3h 30min", lat:37.0475, lon:-112.5263, city:"Kanab",
+    places:["Kanarra Falls — slot canyon con acqua (fino alle ginocchia in estate)","Snow Canyon State Park — arenaria rossa e bianca (3.000 ha)","Coral Pink Sand Dunes State Park (dune 10.000–15.000 anni)","Paria Rimrocks Toadstool Hoodoos"],
+    events:[
+      {name:"Kanab Heritage Events", detail:"Museo storico e Western film heritage · Kanab Little Hollywood", type:"culture"},
+      {name:"Grand Staircase photo light", detail:"Luce dorata serale sugli hoodoos · condizioni ottimali", type:"nature"}
+    ]
+  },
+  {
+    id:13, date:"1 settembre — martedì", label:"1 sett", title:"Kanab → Flagstaff",
+    state:"Arizona", tz:"−9 (MST) ← CAMBIO", tzChange:true,
+    tzMsg:"CAMBIO FUSO: entrando in Arizona perdi 1 ora → ora sei a −9 dall'Italia (MST). L'Arizona NON usa l'ora legale (eccetto Navajo Nation). Attenzione agli appuntamenti e alle prenotazioni.",
+    drive:"226 miglia · 5h", lat:35.1983, lon:-111.6513, city:"Flagstaff",
+    places:["Buckskin Gulch — slot canyon continuo più lungo USA (24–37 km, pareti 120 m)","Shell Cave a Page (dietro benzinaio Shell, 1501 Coppermine Rd)","Diga Glen Canyon (alto 216 m — 70 piani)"],
+    events:[
+      {name:"Flagstaff First Friday Art Walk", detail:"Primo venerdì del mese · centro storico Flagstaff · gallerie aperte", type:"culture"},
+      {name:"Lowell Observatory", detail:"Osservatorio storico su Mars Hill · visite serali con telescopi", type:"nature"},
+      {name:"Vertical Relief Climbing Center", detail:"Palestra di arrampicata indoor · Flagstaff", type:"sport"}
+    ]
+  },
+  {
+    id:14, date:"2 settembre — mercoledì", label:"2 sett", title:"Flagstaff → Sedona",
+    state:"Arizona", tz:"−9 (MST)", tzChange:false, tzMsg:null,
+    drive:"82 miglia · 2h 30min", lat:34.8697, lon:-111.7609, city:"Sedona",
+    places:["Devil's Bridge — arco di arenaria più grande di Sedona","Chapel of the Holy Cross (costruita nelle rocce rosse, 1956)","Bell Rock & Courthouse Loop Trail — vortice energetico (1.499 m)","Sedona — Oak Creek Canyon scenic road SR-89A"],
+    events:[
+      {name:"Sedona Friday Concert Series", detail:"Venerdì · Posse Grounds Park · ingresso libero", type:"music"},
+      {name:"Tlaquepaque Arts Village", detail:"Mercatini artigianali e gallerie · aperto ogni giorno", type:"culture"},
+      {name:"Sedona Gallery Night", detail:"Prima venerdì del mese · apertura straordinaria gallerie", type:"culture"}
+    ]
+  },
+  {
+    id:15, date:"3 settembre — giovedì", label:"3 sett", title:"Sedona (giornata intera)",
+    state:"Arizona", tz:"−9 (MST)", tzChange:false, tzMsg:null,
+    drive:"33 miglia · 1h 30min", lat:34.8697, lon:-111.7609, city:"Sedona",
+    places:["Boynton Canyon & Subway Cave — box canyon spettacolare con vortice energetico","Cathedral Rock — scalata panoramica, vortice di energia femminile"],
+    events:[
+      {name:"Sedona Yoga & Wellness", detail:"Classi outdoor mattutine tra le red rocks", type:"culture"},
+      {name:"Jeep tour at sunset", detail:"Tour guidati alle formazioni rocciose al tramonto", type:"nature"},
+      {name:"Tlaquepaque Arts Village", detail:"Mercatini artigianali e gallerie · aperto ogni giorno", type:"culture"}
+    ]
+  },
+  {
+    id:16, date:"4 settembre — venerdì", label:"4 sett", title:"Sedona → Gallup",
+    state:"New Mexico", tz:"−8 (MDT) ← CAMBIO", tzChange:true,
+    tzMsg:"CAMBIO FUSO: entrando in New Mexico guadagni 1 ora → torni a −8 dall'Italia (MDT). Mountain Daylight Time come Colorado e Utah.",
+    drive:"256 miglia · 5h", lat:35.5281, lon:-108.7426, city:"Gallup",
+    places:["Petrified Forest National Park (fossili del Triassico, 200 milioni anni)","Painted Desert — paesaggio surreale","Route 66 — tratto storico New Mexico"],
+    events:[
+      {name:"Zozobra — Santa Fe", detail:"OGGI 4 sett ore 21:00 · Fort Marcy Park · bruciatura Old Man Gloom · perderai questo evento!", type:"festival"},
+      {name:"Gallup Inter-Tribal Ceremonial", detail:"Agosto/sett · cultura Navajo e tribù del Southwest", type:"culture"},
+      {name:"Route 66 roadside stops", detail:"Holbrook AZ · Wigwam Motel · kitch storico USA", type:"culture"}
+    ]
+  },
+  {
+    id:17, date:"5 settembre — sabato", label:"5 sett", title:"Gallup → White Sands NP",
+    state:"New Mexico", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"366 miglia · 6h", lat:32.7872, lon:-106.3254, city:"White Sands NP",
+    places:["White Sands National Park — dune di gesso più grandi del mondo (275 mq)","Bacino di Tularosa","Dune fino a 15 m di altezza"],
+    events:[
+      {name:"White Sands Sunset Stroll", detail:"Ogni sabato estate · ranger guide al tramonto · ingresso incluso", type:"nature"},
+      {name:"Fiesta de Santa Fe — INIZIA OGGI", detail:"5–13 sett · Plaza storica · tu arrivi domani!", type:"festival"},
+      {name:"White Sands Full Moon Night Hike", detail:"Se c'è luna piena in agosto/sett · hike notturno ufficiale", type:"nature"}
+    ]
+  },
+  {
+    id:18, date:"6 settembre — domenica", label:"6 sett", title:"White Sands → Santa Fe",
+    state:"New Mexico", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"291 miglia · 5h 30min", lat:35.6870, lon:-105.9378, city:"Santa Fe",
+    places:["Turquoise Trail — NM Highway 14 (50 miglia panoramiche)","Antiche città minerarie trasformate in centri artistici","Montagne Sandia","Santa Fe Plaza (fondata 1610 — capitale più antica USA)"],
+    events:[
+      {name:"Fiesta de Santa Fe (314ª ed.)", detail:"5–13 sett · sei nel PIENO della festa! Parate, musica live, mercati artigianali, danze Pueblo", type:"festival"},
+      {name:"Mariachi Extravaganza", detail:"Weekend Fiesta · Plaza storica · ingresso libero", type:"music"},
+      {name:"Santa Fe Artists Market", detail:"Ogni sabato · Railyard · 160+ artisti locali", type:"culture"}
+    ]
+  },
+  {
+    id:19, date:"7 settembre — lunedì", label:"7 sett", title:"Santa Fe → Denver",
+    state:"Colorado", tz:"−8 (MDT)", tzChange:false, tzMsg:null,
+    drive:"408 miglia · 7h", lat:39.7392, lon:-104.9903, city:"Denver",
+    places:["Bandelier National Monument — abitazioni Pueblo Ancestrale (mesas e canyon)","Castle Rock Outlet — shopping di rientro","Denver — ultima notte"],
+    events:[
+      {name:"Fiesta de Santa Fe — ancora viva", detail:"7–13 sett · Desfile de la Gente 13 sett · saluta la città!", type:"festival"},
+      {name:"Denver Oktoberfest (preview)", detail:"Inizia 18 sett — ma atmosfera tedesca già in aria", type:"festival"},
+      {name:"Red Rocks evening shows", detail:"Verifica programma settembre · concerti autunnali", type:"music"}
+    ]
+  },
+  {
+    id:20, date:"8 settembre — martedì", label:"8 sett", title:"Denver → Milano (volo)",
+    state:"Colorado → Italia", tz:"Rientro: +8 ore", tzChange:true,
+    tzMsg:"RIENTRO: all'arrivo in Italia recuperi 8 ore (fuso MDT → CET estivo). Se il volo è mattutino da Denver arrivi in Italia il giorno dopo. Ricordarsi di reimpostare dispositivi.",
+    drive:null, lat:39.7392, lon:-104.9903, city:"Denver International Airport",
+    places:["Denver International Airport (DEN) — partenza","Connessioni tipiche: Chicago (ORD), New York (JFK/EWR), Atlanta (ATL)","Arrivo Milano Malpensa (MXP) o Linate (LIN)"],
+    events:[
+      {name:"Last breakfast in Denver", detail:"Colazione americana prima del volo · Cherry Creek o Union Station", type:"culture"},
+      {name:"Duty free DEN", detail:"Terminal internazionale DEN · souvenir finali", type:"culture"}
+    ]
+  }
+];
+
+const navTabs = document.getElementById('navTabs');
+const cardsContainer = document.getElementById('cardsContainer');
+let currentDay = 0;
+
+function renderAll(){
+  navTabs.innerHTML = '';
+  cardsContainer.innerHTML = '';
+  days.forEach((d,i) => {
+    // TAB
+    const tab = document.createElement('button');
+    tab.className = 'nav-tab' + (d.tzChange?' tz-change':'') + (i===currentDay?' active':'');
+    tab.textContent = d.label;
+    tab.setAttribute('aria-label', d.title);
+    tab.onclick = () => { currentDay = i; renderAll(); fetchWeather(i); };
+    navTabs.appendChild(tab);
+
+    // CARD
+    const card = document.createElement('div');
+    card.className = 'day-card' + (i===currentDay?' visible':'');
+    card.id = 'card-'+i;
+
+    const tzAlert = d.tzChange && d.tzMsg ? `
+      <div class="tz-alert">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>${d.tzMsg}</span>
+      </div>` : '';
+
+    const driveBadge = d.drive ? `<span class="badge badge-drive">🚗 ${d.drive}</span>` : '';
+
+    const places = d.places.map(p => `<li><div class="place-dot"></div>${p}</li>`).join('');
+    const events = d.events.map(e => `
+      <div class="event-item">
+        <div class="event-type-dot ev-${e.type}"></div>
+        <div>
+          <div class="event-name">${e.name}</div>
+          <div class="event-detail">${e.detail}</div>
+        </div>
+      </div>`).join('');
+
+    card.innerHTML = `
+      <div class="card-header">
+        ${tzAlert}
+        <div class="card-header-top">
+          <div>
+            <div class="day-number">Giorno ${i+1} di ${days.length}</div>
+            <div class="day-title">${d.title}</div>
+            <div class="day-date">${d.date}</div>
+            <div class="day-badges">
+              <span class="badge badge-state">${d.state}</span>
+              <span class="badge badge-tz">⏰ ${d.tz}</span>
+              ${driveBadge}
+            </div>
+          </div>
+          <div class="weather-box" id="wb-${i}">
+            <div class="weather-loading">Caricamento meteo...</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-section">
+          <div class="section-title">📍 Tappe e attrazioni</div>
+          <ul class="places-list">${places}</ul>
+        </div>
+        <div class="card-section">
+          <div class="section-title">🎟 Eventi nelle vicinanze</div>
+          ${events}
+          <div class="ev-legend">
+            <div class="ev-legend-item"><div class="ev-legend-dot ev-music"></div>Musica</div>
+            <div class="ev-legend-item"><div class="ev-legend-dot ev-festival"></div>Festival</div>
+            <div class="ev-legend-item"><div class="ev-legend-dot ev-sport"></div>Sport</div>
+            <div class="ev-legend-item"><div class="ev-legend-dot ev-culture"></div>Cultura</div>
+            <div class="ev-legend-item"><div class="ev-legend-dot ev-nature"></div>Natura</div>
+          </div>
+        </div>
+      </div>`;
+    cardsContainer.appendChild(card);
+  });
+}
+
+async function fetchWeather(i){
+  const d = days[i];
+  const wb = document.getElementById('wb-'+i);
+  if(!wb) return;
+  try {
+    const dateStr = getDateStr(i);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lon}&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_sum&temperature_unit=celsius&timezone=auto&forecast_days=16`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const idx = json.daily.time.indexOf(dateStr);
+    if(idx >= 0){
+      const tmax = Math.round(json.daily.temperature_2m_max[idx]);
+      const tmin = Math.round(json.daily.temperature_2m_min[idx]);
+      const code = json.daily.weathercode[idx];
+      const prec = Math.round(json.daily.precipitation_sum[idx] * 10) / 10;
+      const desc = wCode(code);
+      const icon = wIcon(code);
+      wb.innerHTML = `
+        <div class="weather-icon">${icon}</div>
+        <div class="weather-temp">${tmax}°C</div>
+        <div class="weather-desc">${desc}</div>
+        <div class="weather-range">Min ${tmin}° / Max ${tmax}°C</div>
+        ${prec > 0 ? `<div class="weather-range">💧 ${prec} mm</div>` : ''}
+        <div class="weather-city">${d.city}</div>`;
+    } else {
+      wb.innerHTML = `<div class="weather-loading" style="font-size:0.7rem">Previsione disponibile<br>più vicino alla data</div>`;
+    }
+  } catch(e){
+    wb.innerHTML = `<div class="weather-loading" style="font-size:0.7rem">Meteo non<br>disponibile</div>`;
+  }
+}
+
+function getDateStr(i){
+  const d = new Date('2026-08-19');
+  d.setDate(d.getDate()+i);
+  return d.toISOString().slice(0,10);
+}
+
+function wCode(c){
+  const m={0:'Soleggiato',1:'Prevalentemente sereno',2:'Parzialmente nuvoloso',3:'Nuvoloso',45:'Nebbia',48:'Nebbia',51:'Pioggia leggera',53:'Pioggia moderata',55:'Pioggia intensa',61:'Pioggia',63:'Pioggia moderata',65:'Pioggia forte',71:'Neve leggera',73:'Neve',75:'Neve intensa',77:'Grandine',80:'Rovesci',81:'Rovesci',82:'Rovesci intensi',85:'Neve con rovesci',86:'Neve intensa',95:'Temporale',96:'Temporale+grandine',99:'Temporale forte'};
+  return m[c]||'Variabile';
+}
+function wIcon(c){
+  if(c===0) return '☀️';
+  if(c<=2) return '🌤';
+  if(c===3) return '☁️';
+  if(c<=48) return '🌫';
+  if(c<=55) return '🌦';
+  if(c<=65) return '🌧';
+  if(c<=77) return '❄️';
+  if(c<=82) return '🌦';
+  if(c<=86) return '🌨';
+  return '⛈';
+}
+
+// Update time
+document.getElementById('updateTime').textContent = 'Ultimo aggiornamento: ' + new Date().toLocaleString('it-IT');
+
+renderAll();
+fetchWeather(0);
+</script>
+</body>
+</html>
